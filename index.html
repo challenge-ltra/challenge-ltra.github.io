@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jocul de puzzle</title>
+<!-- Indiciu: parola de intrare este L4SM. -->
+<style>
+:root{font:16px/1.6 system-ui;color-scheme:light;--fond:#fdfdfc;--text:#292929;--linie:#d8d8d6;--accent:#3a3a3a}
+:root[data-theme="dark"]{color-scheme:dark;--fond:#292929;--text:#f6f4ee;--linie:#5e5b55;--accent:#e8ca8e}
+:root[data-theme="snow"]{--fond:#eaf5ff;--text:#1e4939;--linie:#a8c5d7;--accent:#971f32;font-family:Georgia,serif}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--fond);color:var(--text);transition:background .25s,color .25s}
+[hidden]{display:none!important}header,footer{padding:1rem clamp(1rem,5vw,4rem)}header{border-bottom:1px solid var(--linie)}nav{display:flex;justify-content:center;gap:clamp(.3rem,4vw,3rem);flex-wrap:wrap}
+main{flex:1;width:min(100% - 2rem,740px);margin:auto;padding:3rem 0}main.gate{display:grid;place-items:center;width:100%;flex:1}
+footer{border-top:1px solid var(--linie);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;font-size:.85rem}
+button,input{font:inherit;color:inherit}button{background:transparent;border:1px solid transparent;border-radius:.35rem;padding:.4rem .65rem;cursor:pointer;transition:background .2s,transform .2s,color .2s}
+button:hover{background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);transform:translateY(-2px)}button[aria-current],button[aria-pressed="true"],.outline{border-color:var(--linie)}
+input{background:var(--fond);border:1px solid var(--linie);border-radius:.35rem;padding:.65rem .85rem;max-width:100%}
+#entry{text-align:center;position:relative}#entry output{position:absolute;top:100%;left:0;right:0;font-size:.85rem}#entry input{width:16rem}
+article{padding:1.5rem 0;border-bottom:1px solid var(--linie)}article img{width:100%;max-height:260px;object-fit:cover}h1,h2{line-height:1.2}form label{display:block;margin:.6rem 0}
+dialog{background:var(--fond);color:var(--text);border:0;padding:clamp(1rem,5vw,4rem);width:100vw;max-width:none;height:100dvh;max-height:none}dialog section{max-width:740px;margin:auto}dialog::backdrop{background:var(--fond)}
+.reveal{animation:reveal .28s ease both}@keyframes reveal{from{opacity:0;transform:translateY(5px)}}
+#flakes{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1;color:#6b9db8}#flakes span{position:absolute;top:-2rem;animation:fall linear infinite}@keyframes fall{to{transform:translate(4vw,108dvh)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}#flakes{display:none}}
+footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;padding-block:1.75rem 1rem}
+#terms{grid-area:1/1;justify-self:start;text-align:left;padding-left:0}
+footer [aria-label="Temă"]{grid-area:1/2;display:flex;gap:.2rem}
+footer .copyright{grid-area:2/1/3/-1;text-align:center;border-top:1px solid var(--linie);padding-top:1rem}
+.puzzle-filter{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:1.5rem 0}
+select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--linie);border-radius:.35rem;padding:.45rem .65rem}
+.puzzle-meta{font-size:.9rem}
+.answer-form{max-width:24rem;margin:2.5rem auto;text-align:center}
+.answer-form input{display:block;width:100%;text-align:center;padding:.85rem;margin-bottom:.75rem}
+</style>
+<header hidden><nav aria-label="Navigare"></nav></header>
+<main class="gate" id="main">
+<form id="entry"><input type="password" name="answer" aria-label="Introdu parola" placeholder="Introdu parola" autocapitalize="none" autocomplete="off" spellcheck="false" required><output aria-live="polite"></output></form>
+</main>
+<footer><button id="terms">Termeni și condiții de confidențialitate</button><div aria-label="Temă"><button data-theme="light" aria-label="Temă luminoasă" title="Temă luminoasă">☀</button><button data-theme="snow" aria-label="Temă de Crăciun" title="Temă de Crăciun">❄</button><button data-theme="dark" aria-label="Temă întunecată" title="Temă întunecată">☾</button></div><span class="copyright">© <span id="year"></span> Jocul de puzzle</span></footer>
+<div id="flakes" hidden aria-hidden="true"></div>
+<dialog id="privacy"><section><h1>Termeni și condiții de confidențialitate</h1>
+<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile și clasamentele sunt indisponibile.</p>
+<h2>Organizatorul și operatorul de date</h2>
+<p>[De completat înainte de lansare: nume sau denumire, adresă și contact pentru solicitări privind datele personale.]</p>
+<h2>Datele acestei vizite</h2>
+<p>La această vizită îți afișăm adresa IP și ora accesului pentru identificarea vizitei și localizarea aproximativă după IP pentru statistici. În această versiune, jocul nu salvează aceste date într-o bază de date.</p>
+<dl><dt>Adresa IP</dt><dd id="ip">Se încarcă…</dd><dt>Localizare estimată</dt><dd id="place">Se încarcă…</dd><dt>Ora accesului</dt><dd id="time">Se încarcă…</dd></dl>
+<p>Estimarea poate fi inexactă. Datele afișate aici sunt furnizate de infrastructura de găzduire și de serverul jocului. Furnizorul poate ține propriile jurnale tehnice.</p>
+<h2>Preferințe și sesiune</h2>
+<p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, un cookie de sesiune valabil 24 de ore menține accesul. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
+<h2>Răspunsuri și conturi</h2>
+<p>Răspunsurile trimise sunt verificate pe server. Aplicația de test nu le înregistrează într-o bază de date. Înainte de activarea conturilor, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
+<h2>Drepturile tale</h2>
+<p>În condițiile legii aplicabile poți cere acces la date, rectificarea, ștergerea, restricționarea prelucrării sau portabilitatea. Poți formula opoziție și poți retrage oricând consimțământul pentru prelucrările bazate pe acesta. Poți depune o plângere la autoritatea competentă, inclusiv la <a href="https://datepersonale.md/">Centrul Național pentru Protecția Datelor cu Caracter Personal</a> din Republica Moldova sau la autoritatea relevantă din UE.</p>
+<button class="outline" id="accept">Am înțeles</button></section></dialog>
+<script>
+const main=document.querySelector('main'), header=document.querySelector('header'), privacy=document.querySelector('dialog')
+const nav=header.querySelector('nav')
+const sections=['Noutăți','Puzzle','Despre noi','Cont']
+const news=[{title:'Prima etapă a jocului',summary:'Primele două puzzle-uri sunt disponibile.',body:'Începe cu puzzle-ul de 100 de puncte. Când ești gata, încearcă și provocarea de 200 de puncte.'}]
+const puzzles=[
+ {title:'Sub vopsea',category:'Observație',topic:'',summary:'Un mesaj a rămas pe zid după ultima zugrăveală.',attachments:[],prompt:'Citește primele litere ale rândurilor, fără diacritice.',lines:['Vopseaua e proaspătă.','Afară ploua.','Norii au trecut.','Tencuiala s-a uscat.'],points:100},
+ {title:'Ecoul',category:'Cuvinte',topic:'',summary:'Din fiecare rând rămâne un singur cuvânt.',attachments:[],prompt:'Elimină cuvintele care se repetă în fiecare rând. Citește ce rămâne.',lines:['noi ZIDUL noi','tot AUDE tot','mereu TOTUL mereu'],points:200}
+]
+document.querySelector('#year').textContent=new Date().getFullYear()
+const setTheme=theme=>{
+ document.documentElement.dataset.theme=theme
+ localStorage.setItem('tema',theme)
+ document.querySelectorAll('[data-theme]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.theme===theme)})
+ document.querySelector('#flakes').hidden=theme!=='snow'
+}
+document.querySelector('#flakes').innerHTML=Array.from({length:20},(_,i)=>'<span style="left:'+i*5+'%;animation-duration:'+(8+i%7)+'s;animation-delay:-'+i+'s">❄</span>').join('')
+setTheme(localStorage.getItem('tema')||'light')
+async function api(action,data={}){
+ const r=await fetch('/play',{method:'POST',body:JSON.stringify({action,...data})})
+ if(!r.ok)throw Error()
+ return r.json()
+}
+let visit
+function terms(){
+ privacy.showModal()
+ visit ||= api('visit').then(data=>{
+  document.querySelector('#ip').textContent=data.ip||'Indisponibilă'
+  document.querySelector('#place').textContent=data.place||'Indisponibilă'
+  document.querySelector('#time').textContent=new Date(data.time).toLocaleString('ro-RO')
+ }).catch(()=>privacy.querySelectorAll('dd').forEach(el=>el.textContent='Indisponibilă'))
+}
+document.querySelector('#terms').onclick=terms
+document.querySelector('#accept').onclick=()=>{localStorage.setItem('termeni','1');privacy.close()}
+privacy.oncancel=e=>{if(!localStorage.getItem('termeni'))e.preventDefault()}
+if(!localStorage.getItem('termeni'))terms()
+function render(html){main.innerHTML='<div class="reveal">'+html+'</div>'}
+function openPage(n){
+ header.hidden=false
+ main.className=''
+ nav.innerHTML=sections.map((label,i)=>'<button data-page="'+i+'" '+(i===n?'aria-current="page"':'')+'>'+label+'</button>').join('')
+ if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
+ if(n===1)showPuzzles()
+ if(n===2)render('<h1>Despre noi</h1><p>Detaliile despre organizator vor fi publicate aici.</p>')
+ if(n===3)render('<h1>Cont</h1><p>Autentificarea și înscrierile vor fi disponibile după activarea stocării securizate a datelor.</p>')
+}
+let category=''
+const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const metadata=p=>[p.category,p.topic,p.points+' de puncte'].filter(Boolean).map(escapeHtml).join(' · ')
+function showPuzzles(){
+ const categories=[...new Set(puzzles.map(p=>p.category))]
+ const cards=puzzles.map((p,i)=>{
+  if(category && p.category!==category)return ''
+  return '<article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.summary)+'</p><button class="outline" data-open-puzzle="'+i+'">Citește mai mult</button></article>'
+ }).join('')
+ render('<h1>Puzzle</h1><div class="puzzle-filter"><label for="category">Categorie</label><select id="category"><option value="">Toate categoriile</option>'+categories.map(c=>'<option'+(c===category?' selected':'')+'>'+escapeHtml(c)+'</option>').join('')+'</select></div><button class="outline" data-board="total">Clasament general</button>'+cards)
+}
+function openPuzzle(i){
+ const p=puzzles[i]
+ if(!p)return
+ const attachments=p.attachments.filter(a=>a.url.startsWith('/')&&!a.url.startsWith('//')&&!a.url.includes('\\')).map(a=>'<li><a href="'+escapeHtml(a.url)+'">'+escapeHtml(a.label)+'</a></li>').join('')
+ render('<button data-page="1">Înapoi la puzzle-uri</button><article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.prompt)+'</p><p>'+p.lines.map(escapeHtml).join('<br>')+'</p>'+(attachments?'<h3>Atașamente</h3><ul>'+attachments+'</ul>':'')+'<form class="answer-form" data-puzzle="'+i+'"><input name="answer" aria-label="Răspunsul tău" placeholder="Scrie răspunsul aici" required><button class="outline">Trimite răspunsul</button><p><output aria-live="polite"></output></p></form><button data-board="'+i+'">Clasamentul puzzle-ului</button></article>')
+ main.querySelector('h2').setAttribute('tabindex','-1')
+ main.querySelector('h2').focus()
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='category'){
+  category=e.target.value
+  showPuzzles()
+  document.querySelector('#category').focus()
+ }
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.theme)setTheme(b.dataset.theme)
+ if(b.dataset.page!==undefined)openPage(Number(b.dataset.page))
+ if(b.dataset.openPuzzle!==undefined)openPuzzle(Number(b.dataset.openPuzzle))
+ if(b.dataset.news!==undefined){
+  const x=news[b.dataset.news]
+  render('<article><img src="/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.body+'</p></article><button data-page="0">Înapoi la noutăți</button>')
+ }
+ if(b.dataset.board!==undefined)render('<h1>Clasament</h1><p>Clasamentul va fi disponibil după deschiderea conturilor.</p><button '+(b.dataset.board==='total'?'data-page="1"':'data-open-puzzle="'+b.dataset.board+'"')+'>Înapoi</button>')
+})
+let entered=false
+document.addEventListener('submit',async e=>{
+ e.preventDefault()
+ const form=e.target, output=form.querySelector('output'), answer=new FormData(form).get('answer')
+ try{
+  if(form.id==='entry'){
+   const result=await api('entry',{answer})
+   if(!result.ok){output.textContent='Parolă incorectă.';return}
+   entered=true
+   render('<p role="status">Bun venit</p>')
+   setTimeout(()=>openPage(0),650)
+  }else{
+   const result=await api('answer',{answer,puzzle:Number(form.dataset.puzzle)})
+   output.textContent=result.ok?'Răspuns corect.':'Mai încearcă.'
+  }
+ }catch{output.textContent='Conexiunea a eșuat. Încearcă din nou.'}
+})
+api('resume').then(r=>{if(r.ok&&!entered)openPage(0)}).catch(()=>{})
+</script>
+</html>
