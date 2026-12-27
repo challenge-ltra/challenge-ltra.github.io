@@ -167,25 +167,53 @@ function getAuth(){
  }
  return authClient
 }
-async function showLeaderboard(board){
+function showLeaderboard(board){
  const puzzle=board==='total'?null:Number(board)
  const title=puzzle===null?'Clasament general':'Clasament · '+puzzles[puzzle].title
  const back=puzzle===null?'data-page="1"':'data-open-puzzle="'+puzzle+'"'
- render('<h1>'+escapeHtml(title)+'</h1><button '+back+'>Înapoi</button><button data-board="'+board+'">Actualizează</button><div role="status" data-board-result>Se încarcă…</div>')
+ render('<h1>'+escapeHtml(title)+'</h1><button '+back+'>Înapoi</button><button data-board-refresh>Actualizează</button><p class="puzzle-meta" data-board-status role="status"></p><div data-board-result>Se încarcă…</div>')
  const result=main.querySelector('[data-board-result]')
- try{
-  const client=await getAuth()
-  const {data,error}=await client.rpc('game_leaderboard',{p_puzzle:puzzle})
-  if(error)throw error
-  if(!data.length){result.textContent='Clasamentul nu are încă participanți.';return}
+ const status=main.querySelector('[data-board-status]')
+ const refreshButton=main.querySelector('[data-board-refresh]')
+ let pending=false
+ let hasSnapshot=false
+ async function refresh(){
+  if(pending || !result.isConnected)return
+  pending=true
+  refreshButton.disabled=true
+  try{
+   const response=await fetch('https://oxnqctfvrmtxrmmuwswj.supabase.co/rest/v1/rpc/game_leaderboard',{
+    method:'POST',
+    cache:'no-store',
+    headers:{apikey:'sb_publishable_D7TE8rei41vHF4DNau2cxQ_i5GbYwRC','Content-Type':'application/json'},
+    body:JSON.stringify({p_puzzle:puzzle}),
+   })
+   if(!response.ok)throw Error()
+   const data=await response.json()
+   hasSnapshot=true
+   status.textContent='Ultima actualizare: '+new Date().toLocaleTimeString('ro-RO')
+   if(!data.length){result.textContent='Clasamentul nu are încă participanți.';return}
   const rows=data.map(row=>{
    const mark=row.movement>0?'<span class="rank-up" aria-label="A urcat">↑</span>':row.movement<0?'<span class="rank-down" aria-label="A coborât">↓</span>':'<span aria-label="Fără schimbare">–</span>'
    const name=row.pseudonym===null?'<span class="masked-name" aria-label="Pseudonim ascuns">••••••</span>':escapeHtml(row.pseudonym)
-   return '<tr><td>'+mark+'</td><td>'+escapeHtml(row.position)+'</td><td>'+name+(row.is_me?' (tu)':'')+'</td><td>'+escapeHtml(row.points)+'</td></tr>'
+   return '<tr><td>'+mark+'</td><td>'+escapeHtml(row.position)+'</td><td>'+name+'</td><td>'+escapeHtml(row.points)+'</td></tr>'
   }).join('')
   result.removeAttribute('role')
   result.innerHTML='<table><thead><tr><th scope="col">Evoluție</th><th scope="col">Loc</th><th scope="col">Jucător</th><th scope="col">Puncte</th></tr></thead><tbody>'+rows+'</tbody></table><p class="puzzle-meta">Evoluția este calculată față de ultima rezolvare înregistrată. Sunt afișați cel mult 100 de jucători.</p>'
- }catch{result.textContent='Clasamentul este momentan indisponibil.'}
+  }catch{
+   status.textContent='Actualizarea a eșuat. Încearcă din nou.'
+   if(!hasSnapshot)result.textContent='Clasamentul este momentan indisponibil.'
+  }finally{
+   pending=false
+   refreshButton.disabled=false
+  }
+ }
+ refreshButton.onclick=refresh
+ refresh()
+ const interval=setInterval(()=>{
+  if(!result.isConnected){clearInterval(interval);return}
+  if(!document.hidden)refresh()
+ },5000)
 }
 async function showInbox(){
  render('<h1>Mesaje primite</h1><button data-page="3">Înapoi la cont</button><div role="status" data-inbox-result>Se încarcă…</div>')
