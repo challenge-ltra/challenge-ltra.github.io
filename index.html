@@ -38,7 +38,7 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 <footer><button id="terms">Termeni și condiții de confidențialitate</button><div aria-label="Temă"><button data-theme="light" aria-label="Temă luminoasă" title="Temă luminoasă">☀</button><button data-theme="snow" aria-label="Temă de Crăciun" title="Temă de Crăciun">❄</button><button data-theme="dark" aria-label="Temă întunecată" title="Temă întunecată">☾</button></div><span class="copyright">© <span id="year"></span> Jocul de puzzle</span></footer>
 <div id="flakes" hidden aria-hidden="true"></div>
 <dialog id="privacy"><section><h1>Termeni și condiții de confidențialitate</h1>
-<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile și clasamentele sunt indisponibile.</p>
+<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile sunt disponibile pentru testare. Clasamentele sunt indisponibile.</p>
 <h2>Organizatorul și operatorul de date</h2>
 <p>[De completat înainte de lansare: nume sau denumire, adresă și contact pentru solicitări privind datele personale.]</p>
 <h2>Datele acestei vizite</h2>
@@ -48,6 +48,7 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 <h2>Preferințe și sesiune</h2>
 <p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, o sesiune valabilă până la 24 de ore menține accesul. Pe GitHub Pages, cheia sesiunii este păstrată în fila browserului. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
 <h2>Răspunsuri și conturi</h2>
+<p>Dacă îți creezi un cont, Supabase procesează adresa de e-mail, parola și numele de utilizator pentru autentificare și recuperarea accesului. Parola este stocată sub formă de hash. Browserul păstrează sesiunea contului până la deconectare sau expirare.</p>
 <p>Răspunsurile trimise sunt verificate pe server. Aplicația de test nu le înregistrează într-o bază de date. Înainte de activarea conturilor, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
 <h2>Drepturile tale</h2>
 <p>În condițiile legii aplicabile poți cere acces la date, rectificarea, ștergerea, restricționarea prelucrării sau portabilitatea. Poți formula opoziție și poți retrage oricând consimțământul pentru prelucrările bazate pe acesta. Poți depune o plângere la autoritatea competentă, inclusiv la <a href="https://datepersonale.md/">Centrul Național pentru Protecția Datelor cu Caracter Personal</a> din Republica Moldova sau la autoritatea relevantă din UE.</p>
@@ -107,7 +108,7 @@ function openPage(n){
  if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
  if(n===1)showPuzzles()
  if(n===2)render('<h1>Despre noi</h1><p>Detaliile despre organizator vor fi publicate aici.</p>')
- if(n===3)render('<h1>Cont</h1><p>Autentificarea și înscrierile vor fi disponibile după activarea stocării securizate a datelor.</p>')
+ if(n===3)showAccount()
 }
 let category=''
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -147,23 +148,110 @@ document.addEventListener('click',e=>{
  }
  if(b.dataset.board!==undefined)render('<h1>Clasament</h1><p>Clasamentul va fi disponibil după deschiderea conturilor.</p><button '+(b.dataset.board==='total'?'data-page="1"':'data-open-puzzle="'+b.dataset.board+'"')+'>Înapoi</button>')
 })
+const accountSite='https://challenge-ltra.github.io/'
+const authParams=new URLSearchParams(location.hash.slice(1))
+const accountReturn=new URLSearchParams(location.search).has('code') || authParams.has('access_token') || authParams.has('error')
+let recovering=authParams.get('type')==='recovery' || sessionStorage.getItem('recovering-account')==='1'
+let authClient
+let accountRequest=0
+function getAuth(){
+ if(!authClient){
+  authClient=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.93.3/+esm')
+   .then(({createClient})=>createClient('https://oxnqctfvrmtxrmmuwswj.supabase.co','sb_publishable_D7TE8rei41vHF4DNau2cxQ_i5GbYwRC'))
+   .catch(error=>{authClient=undefined;throw error})
+ }
+ return authClient
+}
+function accountForm(action,fields,label){
+ return '<form class="answer-form" data-auth-action="'+action+'">'+fields+'<button class="outline">'+label+'</button><p><output aria-live="polite"></output></p></form>'
+}
+async function showAccount(message=''){
+ const request=++accountRequest
+ render('<h1>Cont</h1><p role="status">Se încarcă…</p>')
+ const panel=main.firstElementChild
+ function show(content){
+  if(request===accountRequest && panel===main.firstElementChild)render('<h1>Cont</h1>'+content)
+ }
+ try{
+  const client=await getAuth()
+  const {data,error}=await client.auth.getSession()
+  if(error)throw error
+  const email='<label>E-mail<input name="email" type="email" autocomplete="email" required></label>'
+  const password=(type,min)=>'<label>Parolă<input name="password" type="password" autocomplete="'+type+'" minlength="'+min+'" required></label>'
+  const feedback=message?'<p role="status">'+escapeHtml(message)+'</p>':''
+  if(recovering && data.session){
+   sessionStorage.setItem('recovering-account','1')
+   show('<h2>Alege o parolă nouă</h2>'+accountForm('update',password('new-password',12),'Salvează parola'))
+  }else if(data.session){
+   const user=data.session.user
+   show(feedback+'<p>Conectat ca <strong>'+escapeHtml(user.user_metadata?.username||user.email)+'</strong>.</p>'+accountForm('logout','','Deconectează-te'))
+  }else{
+   recovering=false
+   sessionStorage.removeItem('recovering-account')
+   show(feedback+(authParams.has('error')?'<p>Linkul de autentificare a expirat sau este invalid. Solicită un link nou.</p>':'')+
+    '<h2>Autentificare</h2>'+accountForm('login',email+password('current-password',1),'Autentifică-te')+
+    '<details><summary>Creează un cont</summary><p>Folosește un pseudonim și o parolă unică de cel puțin 12 caractere. E-mailul și pseudonimul sunt păstrate de Supabase pentru contul tău.</p>'+
+    accountForm('signup','<label>Nume de utilizator<input name="username" autocomplete="nickname" minlength="3" maxlength="30" required></label>'+email+password('new-password',12),'Creează cont')+'</details>'+
+    '<details><summary>Ai uitat parola?</summary>'+accountForm('reset',email,'Trimite linkul de resetare')+'</details>')
+  }
+ }catch{show('<p>Serviciul de autentificare nu este disponibil momentan.</p><button data-page="3">Încearcă din nou</button>')}
+}
+async function submitAccount(form){
+ const output=form.querySelector('output'),button=form.querySelector('button')
+ const {email,password,username}=Object.fromEntries(new FormData(form))
+ const action=form.dataset.authAction
+ const refresh=message=>{if(form.isConnected)showAccount(message)}
+ button.disabled=true
+ output.textContent=''
+ try{
+  const {auth}=await getAuth()
+  let response
+  if(action==='signup'){
+   const nickname=username.trim()
+   if(nickname.length<3){output.textContent='Introdu un pseudonim de cel puțin trei caractere.';return}
+   response=await auth.signUp({email,password,options:{emailRedirectTo:accountSite,data:{username:nickname}}})
+  }
+  if(action==='login')response=await auth.signInWithPassword({email,password})
+  if(action==='reset')response=await auth.resetPasswordForEmail(email,{redirectTo:accountSite})
+  if(action==='update')response=await auth.updateUser({password})
+  if(action==='logout')response=await auth.signOut({scope:'local'})
+  if(response.error){
+   const messages={email_not_confirmed:'Confirmă adresa folosind linkul primit prin e-mail.',invalid_credentials:'E-mail sau parolă incorectă.',over_email_send_rate_limit:'Așteaptă înainte de a cere un alt e-mail.',weak_password:'Alege o parolă mai puternică.'}
+   output.textContent=messages[response.error.code]||'Operația nu a reușit. Verifică datele și încearcă din nou.'
+   return
+  }
+  form.reset()
+  if(action==='signup')output.textContent='Dacă înscrierea este disponibilă pentru această adresă, vei primi un link de confirmare.'
+  if(action==='reset')output.textContent='Dacă adresa este asociată unui cont, vei primi un link de resetare.'
+  if(action==='login'||action==='logout')refresh('')
+  if(action==='update'){
+   recovering=false
+   sessionStorage.removeItem('recovering-account')
+   refresh('Parola a fost actualizată.')
+  }
+ }catch{output.textContent='Conexiunea a eșuat. Încearcă din nou.'}
+ finally{button.disabled=false}
+}
+if(accountReturn)getAuth().catch(()=>{})
 let entered=false
 document.addEventListener('submit',async e=>{
  e.preventDefault()
- const form=e.target, output=form.querySelector('output'), answer=new FormData(form).get('answer')
+ const form=e.target
+ if(form.dataset.authAction){await submitAccount(form);return}
+ const output=form.querySelector('output'), answer=new FormData(form).get('answer')
  try{
   if(form.id==='entry'){
    const result=await api('entry',{answer})
    if(!result.ok){output.textContent='Parolă incorectă.';return}
    entered=true
    render('<p role="status">Bun venit</p>')
-   setTimeout(()=>openPage(0),650)
+   setTimeout(()=>openPage(accountReturn?3:0),650)
   }else{
    const result=await api('answer',{answer,puzzle:Number(form.dataset.puzzle)})
    output.textContent=result.ok?'Răspuns corect.':'Mai încearcă.'
   }
  }catch{output.textContent='Conexiunea a eșuat. Încearcă din nou.'}
 })
-api('resume').then(r=>{if(r.ok&&!entered)openPage(0)}).catch(()=>{})
+api('resume').then(r=>{if(r.ok&&!entered)openPage(accountReturn?3:0)}).catch(()=>{})
 </script>
 </html>
