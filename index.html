@@ -46,7 +46,7 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 <dl><dt>Adresa IP</dt><dd id="ip">Se încarcă…</dd><dt>Localizare estimată</dt><dd id="place">Se încarcă…</dd><dt>Ora accesului</dt><dd id="time">Se încarcă…</dd></dl>
 <p>Estimarea poate fi inexactă. Datele afișate aici sunt furnizate de infrastructura de găzduire și de serverul jocului. Furnizorul poate ține propriile jurnale tehnice.</p>
 <h2>Preferințe și sesiune</h2>
-<p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, un cookie de sesiune valabil 24 de ore menține accesul. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
+<p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, o sesiune valabilă până la 24 de ore menține accesul. Pe GitHub Pages, cheia sesiunii este păstrată în fila browserului. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
 <h2>Răspunsuri și conturi</h2>
 <p>Răspunsurile trimise sunt verificate pe server. Aplicația de test nu le înregistrează într-o bază de date. Înainte de activarea conturilor, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
 <h2>Drepturile tale</h2>
@@ -70,10 +70,21 @@ const setTheme=theme=>{
 }
 document.querySelector('#flakes').innerHTML=Array.from({length:20},(_,i)=>'<span style="left:'+i*5+'%;animation-duration:'+(8+i%7)+'s;animation-delay:-'+i+'s">❄</span>').join('')
 setTheme(localStorage.getItem('tema')||'light')
+const backend=location.hostname==='challenge-ltra.github.io' ? 'https://challenge-ltra.challenge-ltra.workers.dev' : ''
 async function api(action,data={}){
- const r=await fetch('/play',{method:'POST',body:JSON.stringify({action,...data})})
+ const headers={'Content-Type':'application/json'}
+ const session=backend && sessionStorage.getItem('game-session')
+ if(session)headers.Authorization='Bearer '+session
+ const r=await fetch(backend+'/play',{method:'POST',headers,body:JSON.stringify({action,...data})})
+ if(r.status===403 && action==='answer'){
+  sessionStorage.removeItem('game-session')
+  location.reload()
+  throw Error('Sesiune expirată')
+ }
  if(!r.ok)throw Error()
- return r.json()
+ const result=await r.json()
+ if(backend && result.session)sessionStorage.setItem('game-session',result.session)
+ return result
 }
 let visit
 function terms(){
@@ -93,7 +104,7 @@ function openPage(n){
  header.hidden=false
  main.className=''
  nav.innerHTML=sections.map((label,i)=>'<button data-page="'+i+'" '+(i===n?'aria-current="page"':'')+'>'+label+'</button>').join('')
- if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
+ if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
  if(n===1)showPuzzles()
  if(n===2)render('<h1>Despre noi</h1><p>Detaliile despre organizator vor fi publicate aici.</p>')
  if(n===3)render('<h1>Cont</h1><p>Autentificarea și înscrierile vor fi disponibile după activarea stocării securizate a datelor.</p>')
@@ -132,7 +143,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.openPuzzle!==undefined)openPuzzle(Number(b.dataset.openPuzzle))
  if(b.dataset.news!==undefined){
   const x=news[b.dataset.news]
-  render('<article><img src="/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.body+'</p></article><button data-page="0">Înapoi la noutăți</button>')
+  render('<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.body+'</p></article><button data-page="0">Înapoi la noutăți</button>')
  }
  if(b.dataset.board!==undefined)render('<h1>Clasament</h1><p>Clasamentul va fi disponibil după deschiderea conturilor.</p><button '+(b.dataset.board==='total'?'data-page="1"':'data-open-puzzle="'+b.dataset.board+'"')+'>Înapoi</button>')
 })
