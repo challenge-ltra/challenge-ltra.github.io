@@ -64,6 +64,12 @@ textarea{display:block;width:100%;min-height:8rem;background:var(--fond);color:v
 #flakes span{--fall-x:var(--snow-drift,4vw)}
 @keyframes fall{to{transform:translate(var(--fall-x),108dvh)}}
 @media(prefers-reduced-motion:reduce){nav button::after,.feature-button::after,#snowbank{transition:none}}
+#flakes span{font-size:1.4rem;line-height:1;top:-3rem}
+@media(min-width:760px){
+ #flakes span{font-size:2.1rem}
+ #flakes span:nth-child(3n){font-size:2.75rem}
+ #flakes span:nth-child(3n + 1){font-size:1.7rem}
+}
 </style>
 <header hidden><nav aria-label="Navigare"></nav></header>
 <main class="gate" id="main">
