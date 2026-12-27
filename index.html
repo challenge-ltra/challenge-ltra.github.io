@@ -2,7 +2,7 @@
 <html lang="ro">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jocul de puzzle</title>
+<title>Challenge</title>
 <!-- Indiciu: parola de intrare este L4SM. -->
 <style>
 :root{font:16px/1.6 system-ui;color-scheme:light;--fond:#fdfdfc;--text:#292929;--linie:#d8d8d6;--accent:#3a3a3a}
@@ -34,26 +34,62 @@ table{border-collapse:collapse;width:100%;text-align:left}
 th,td{padding:.55rem;border-bottom:1px solid var(--linie)}
 .rank-up{color:#168044}.rank-down{color:#bd3333}
 .masked-name{letter-spacing:.12em;filter:blur(2px)}.inbox-body{white-space:pre-wrap}
+/* Challenge */
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--footer:#202124;--footer-text:#f9fafb}
+:root[data-theme=dark]{--footer:#eeeef0;--footer-text:#18191b}
+:root[data-theme=snow]{--footer:#a91d32;--footer-text:#e0ffd5;font-weight:600}
+header{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--fond) 76%,transparent);backdrop-filter:blur(16px) saturate(140%)}
+nav{gap:clamp(.25rem,5vw,3.6rem)}
+nav button{position:relative;background:none!important;border:0!important;transform:none!important;padding:.5rem clamp(.2rem,1vw,.8rem);font-size:clamp(.78rem,3.3vw,.98rem)}
+nav button::after{content:"";position:absolute;bottom:.17rem;inset-inline:.25rem;height:2px;background:currentColor;transform:scaleX(0);transition:transform .24s ease}
+nav button:hover::after,nav button:focus-visible::after,nav button[aria-current]::after{transform:scaleX(1)}
+footer{background:var(--footer);color:var(--footer-text);--accent:var(--footer-text);--linie:currentColor}
+footer [aria-label="Temă"]{align-items:center}
+main:not(.gate){width:min(100% - 2.5rem,820px);padding-top:clamp(2rem,7vw,5rem)}
+h1{font-size:clamp(2.6rem,7vw,5rem);letter-spacing:-.065em;margin:0 0 1.5rem}
+article h2{font-size:clamp(1.55rem,4vw,2.35rem);letter-spacing:-.035em;margin:.4rem 0}
+article{padding:2rem 0}
+article img{border-radius:1rem;display:block;margin-bottom:1.25rem}
+.puzzle-meta{opacity:.82}
+.feature-button{position:relative;overflow:hidden;background:var(--text);color:var(--fond);padding:.8rem 1.4rem;border-radius:.55rem;font-weight:650}
+.feature-button:hover{background:var(--text);color:var(--fond);box-shadow:0 6px 22px #8885}
+.feature-button::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent,#ffffff40,transparent);transform:translateX(-105%);transition:transform .45s}
+.feature-button:hover::after{transform:translateX(105%)}
+.back{padding-inline:0}.back-end{margin-top:1.75rem}
+.inbox-dot{display:inline-block;width:.55rem;height:.55rem;margin-inline:.45rem;border-radius:50%;background:#328bff}
+.profile-list dt{font-weight:650}.profile-list dd{margin:0 0 .65rem}
+textarea{display:block;width:100%;min-height:8rem;background:var(--fond);color:var(--text);font:inherit;padding:.65rem;border:1px solid var(--linie);border-radius:.4rem}
+#snowbank{position:fixed;inset:auto -12vw -3rem;height:5.8rem;z-index:2;pointer-events:none;background:#f5fbff;clip-path:polygon(0 48%,8% 35%,17% 47%,28% 22%,40% 42%,55% 26%,66% 47%,81% 30%,92% 40%,100% 21%,100% 100%,0 100%);opacity:.82;transform:translateX(var(--snow-shift,0px));transition:transform .45s ease}
+:root[data-theme=snow] footer{position:relative;z-index:3;font-weight:700}
+#flakes span{--fall-x:var(--snow-drift,4vw)}
+@keyframes fall{to{transform:translate(var(--fall-x),108dvh)}}
+@media(prefers-reduced-motion:reduce){nav button::after,.feature-button::after,#snowbank{transition:none}}
 </style>
 <header hidden><nav aria-label="Navigare"></nav></header>
 <main class="gate" id="main">
 <form id="entry"><input type="password" name="answer" aria-label="Introdu parola" placeholder="Introdu parola" autocapitalize="none" autocomplete="off" spellcheck="false" required><output aria-live="polite"></output></form>
 </main>
-<footer><button id="terms">Termeni și condiții de confidențialitate</button><div aria-label="Temă"><button data-theme="light" aria-label="Temă luminoasă" title="Temă luminoasă">☀</button><button data-theme="snow" aria-label="Temă de Crăciun" title="Temă de Crăciun">❄</button><button data-theme="dark" aria-label="Temă întunecată" title="Temă întunecată">☾</button></div><span class="copyright">© <span id="year"></span> Jocul de puzzle</span></footer>
+<footer><button id="terms">Termeni &amp; Condiții</button><div aria-label="Temă"><button id="footer-inbox" data-inbox hidden aria-label="Mesaje primite">✉<span class="inbox-dot" hidden></span></button><button data-theme="light" aria-label="Temă luminoasă" title="Temă luminoasă">☀</button><button data-theme="snow" aria-label="Temă de Crăciun" title="Temă de Crăciun">❄</button><button data-theme="dark" aria-label="Temă întunecată" title="Temă întunecată">☾</button></div><span class="copyright">© <span id="year"></span> Challenge</span></footer>
+<div id="snowbank" hidden aria-hidden="true"></div>
 <div id="flakes" hidden aria-hidden="true"></div>
-<dialog id="privacy"><section><h1>Termeni și condiții de confidențialitate</h1>
-<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile sunt disponibile pentru testare. Clasamentele afișează pseudonimele jucătorilor care au rezolvat puzzle-uri.</p>
-<h2>Organizatorul și operatorul de date</h2>
-<p>[De completat înainte de lansare: nume sau denumire, adresă și contact pentru solicitări privind datele personale.]</p>
+<dialog id="privacy"><section><h1>Termeni &amp; Condiții</h1>
+<h2>Termeni de participare</h2>
+<p>Challenge este destinat în primul rând elevilor Liceului Teoretic Republican „Aristotel”. Elevii din alte licee și persoanele din alte regiuni pot participa dacă respectă aceleași reguli.</p>
+<p>Participarea este voluntară. Dacă jocul îți provoacă frustrare persistentă, stres sau disconfort, ia o pauză sau oprește participarea. Starea ta de bine are prioritate.</p>
+<p>Unele indicii sunt ascunse intenționat în codul public. Le poți căuta în cadrul jocului. Respectă limitele acestuia: fără acces neautorizat, modificarea scorurilor, automatizarea încercărilor, folosirea contului altcuiva sau perturbarea serviciului.</p>
+<p>Alege un pseudonim respectuos. Sunt interzise uzurparea identității, hărțuirea, mesajele abuzive, spamul și publicarea datelor altor persoane. Evită datele personale în pseudonim și în parolă. Tu alegi aceste valori, iar pseudonimul poate apărea în clasament.</p>
+<h2>Condiții de confidențialitate</h2>
+<p><strong>Operator de date:</strong> [de completat de organizator înainte de lansarea publică]. Pentru solicitări privind datele tale, inclusiv ștergerea, folosește „Scrie organizatorului” din „Despre noi” și selectează „Acțiuni privind contul”.</p>
 <h2>Datele acestei vizite</h2>
-<p>La această vizită îți afișăm adresa IP și ora accesului pentru identificarea vizitei și localizarea aproximativă după IP pentru statistici. În această versiune, jocul nu salvează aceste date într-o bază de date.</p>
+<p>La această vizită îți afișăm adresa IP și ora accesului pentru identificarea vizitei și localizarea aproximativă după IP pentru statistici. Aceste detalii sunt afișate în pagina curentă. Preferințele și confirmarea lecturii se păstrează local în browser. Pentru conturi, serverul poate păstra separat IP-ul și ora în jurnalul de securitate.</p>
 <dl><dt>Adresa IP</dt><dd id="ip">Se încarcă…</dd><dt>Localizare estimată</dt><dd id="place">Se încarcă…</dd><dt>Ora accesului</dt><dd id="time">Se încarcă…</dd></dl>
 <p>Estimarea poate fi inexactă. Datele afișate aici sunt furnizate de infrastructura de găzduire și de serverul jocului. Furnizorul poate ține propriile jurnale tehnice.</p>
 <h2>Preferințe și sesiune</h2>
 <p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, o sesiune valabilă până la 24 de ore menține accesul. Pe GitHub Pages, cheia sesiunii este păstrată în fila browserului. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
-<h2>Răspunsuri și conturi</h2>
-<p>Dacă îți creezi un cont, Supabase procesează adresa de e-mail, parola și numele de utilizator pentru autentificare și recuperarea accesului. Parola este stocată sub formă de hash. Browserul păstrează sesiunea contului până la deconectare sau expirare.</p>
-<p>Serverul verifică răspunsurile. Pentru conturile autentificate păstrăm puzzle-urile rezolvate, punctele și data rezolvării. Textul încercărilor nu este păstrat. Mesajele organizatorului sunt vizibile destinatarului autentificat. Înainte de lansarea publică, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
+<h2>Conturi, joc și mesaje</h2>
+<p>Supabase gestionează e-mailul, pseudonimul, parola sub formă de hash și autentificarea. Păstrăm pe server puzzle-urile rezolvate, punctele și orele rezolvărilor. Jurnalul de securitate poate include IP-ul, ora, autentificarea, puzzle-ul și textul încercării, pentru verificarea incidentelor și aplicarea limitei de 10 minute. Un IP comun poate indica o rețea partajată și poate fi verificat de organizator.</p>
+<p>Un mesaj de asistență include categoria, textul, pseudonimul, e-mailul, IP-ul și ora trimiterii. Acestea sunt disponibile organizatorului pentru răspuns sau verificare. Mesajele primite sunt vizibile destinatarului autentificat. Datele sunt procesate prin GitHub Pages, Cloudflare și Supabase, cu baza Supabase în Irlanda.</p>
+<p>Termenele de păstrare, temeiurile juridice și datele de contact ale operatorului trebuie confirmate înainte de lansarea publică.</p>
 <h2>Drepturile tale</h2>
 <p>În condițiile legii aplicabile poți cere acces la date, rectificarea, ștergerea, restricționarea prelucrării sau portabilitatea. Poți formula opoziție și poți retrage oricând consimțământul pentru prelucrările bazate pe acesta. Poți depune o plângere la autoritatea competentă, inclusiv la <a href="https://datepersonale.md/">Centrul Național pentru Protecția Datelor cu Caracter Personal</a> din Republica Moldova sau la autoritatea relevantă din UE.</p>
 <button class="outline" id="accept">Am înțeles</button></section></dialog>
@@ -61,10 +97,10 @@ th,td{padding:.55rem;border-bottom:1px solid var(--linie)}
 const main=document.querySelector('main'), header=document.querySelector('header'), privacy=document.querySelector('dialog')
 const nav=header.querySelector('nav')
 const sections=['Noutăți','Puzzle','Despre noi','Cont']
-const news=[{title:'Prima etapă a jocului',summary:'Primele două puzzle-uri sunt disponibile.',body:'Începe cu puzzle-ul de 100 de puncte. Când ești gata, încearcă și provocarea de 200 de puncte.'}]
+const news=[{title:'Prima etapă a jocului',author:'Echipa Challenge',date:'2026-12-27',summary:'Primele două puzzle-uri sunt disponibile.',body:'Începe cu puzzle-ul de 100 de puncte. Când ești gata, încearcă și provocarea de 200 de puncte.'}]
 const puzzles=[
- {title:'Sub vopsea',category:'Observație',topic:'',summary:'Un mesaj a rămas pe zid după ultima zugrăveală.',attachments:[],prompt:'Citește primele litere ale rândurilor, fără diacritice.',lines:['Vopseaua e proaspătă.','Afară ploua.','Norii au trecut.','Tencuiala s-a uscat.'],points:100},
- {title:'Ecoul',category:'Cuvinte',topic:'',summary:'Din fiecare rând rămâne un singur cuvânt.',attachments:[],prompt:'Elimină cuvintele care se repetă în fiecare rând. Citește ce rămâne.',lines:['noi ZIDUL noi','tot AUDE tot','mereu TOTUL mereu'],points:200}
+ {title:'Sub vopsea',date:'2026-12-27',difficulty:'Ușor',category:'Observație',topic:'',summary:'Un mesaj a rămas pe zid după ultima zugrăveală.',attachments:[],prompt:'Citește primele litere ale rândurilor, fără diacritice.',lines:['Vopseaua e proaspătă.','Afară ploua.','Norii au trecut.','Tencuiala s-a uscat.'],points:100},
+ {title:'Ecoul',date:'2026-12-27',difficulty:'Mediu',category:'Cuvinte',topic:'',summary:'Din fiecare rând rămâne un singur cuvânt.',attachments:[],prompt:'Elimină cuvintele care se repetă în fiecare rând. Citește ce rămâne.',lines:['noi ZIDUL noi','tot AUDE tot','mereu TOTUL mereu'],points:200}
 ]
 document.querySelector('#year').textContent=new Date().getFullYear()
 const setTheme=theme=>{
@@ -72,16 +108,25 @@ const setTheme=theme=>{
  localStorage.setItem('tema',theme)
  document.querySelectorAll('[data-theme]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.theme===theme)})
  document.querySelector('#flakes').hidden=theme!=='snow'
+ document.querySelector('#snowbank').hidden=theme!=='snow'
 }
 document.querySelector('#flakes').innerHTML=Array.from({length:20},(_,i)=>'<span style="left:'+i*5+'%;animation-duration:'+(8+i%7)+'s;animation-delay:-'+i+'s">❄</span>').join('')
 setTheme(localStorage.getItem('tema')||'light')
+window.addEventListener('deviceorientation',event=>{
+ if(document.documentElement.dataset.theme!=='snow'||event.gamma==null)return
+ const angle=screen.orientation?.angle ?? window.orientation ?? 0
+ const sideways=Math.abs(angle)===90?(event.beta||0)*Math.sign(angle):event.gamma
+ const tilt=Math.max(-45,Math.min(45,sideways))
+ document.documentElement.style.setProperty('--snow-shift',tilt*.8+'px')
+ document.documentElement.style.setProperty('--snow-drift',tilt*1.7+'vw')
+})
 const backend=location.hostname==='challenge-ltra.github.io' ? 'https://challenge-ltra.challenge-ltra.workers.dev' : ''
 async function api(action,data={}){
  const headers={'Content-Type':'application/json'}
  const session=backend && sessionStorage.getItem('game-session')
  if(session)headers.Authorization='Bearer '+session
  const r=await fetch(backend+'/play',{method:'POST',headers,body:JSON.stringify({action,...data})})
- if(r.status===403 && action==='answer'){
+ if(r.status===403 && ['answer','session','login','support'].includes(action)){
   sessionStorage.removeItem('game-session')
   location.reload()
   throw Error('Sesiune expirată')
@@ -104,42 +149,43 @@ document.querySelector('#terms').onclick=terms
 document.querySelector('#accept').onclick=()=>{localStorage.setItem('termeni','1');privacy.close()}
 privacy.oncancel=e=>{if(!localStorage.getItem('termeni'))e.preventDefault()}
 if(!localStorage.getItem('termeni'))terms()
-function render(html){main.innerHTML='<div class="reveal">'+html+'</div>'}
+function render(html){
+ main.innerHTML='<div class="reveal">'+html+'</div>'
+ window.scrollTo(0,0)
+ const top=main.querySelector('.back')
+ if(top && main.scrollHeight>window.innerHeight*2.5){
+  const bottom=top.cloneNode(true)
+  bottom.classList.add('back-end')
+  main.firstElementChild.append(bottom)
+ }
+}
+const formatDate=value=>value?new Date(value).toLocaleDateString('ro-RO'):'—'
+const formatTime=value=>value?new Date(value).toLocaleString('ro-RO'):'—'
+const articleMeta=x=>'<p class="puzzle-meta">'+escapeHtml(x.author)+' · '+formatDate(x.date)+'</p>'
+const backButton=page=>'<button class="back" data-page="'+page+'">← Înapoi</button>'
 function openPage(n){
  header.hidden=false
  main.className=''
  nav.innerHTML=sections.map((label,i)=>'<button data-page="'+i+'" '+(i===n?'aria-current="page"':'')+'>'+label+'</button>').join('')
- if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
+ if(n===0)render('<h1>Noutăți</h1>'+news.map((x,i)=>'<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2>'+articleMeta(x)+'<p>'+x.summary+'</p><button class="outline" data-news="'+i+'">Citește mai mult</button></article>').join(''))
  if(n===1)showPuzzles()
- if(n===2)render('<h1>Despre noi</h1><p>Detaliile despre organizator vor fi publicate aici.</p>')
+ if(n===2)render('<h1>Despre noi</h1><button class="feature-button" data-support>Scrie organizatorului</button>')
  if(n===3)showAccount()
 }
-let category=''
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const metadata=p=>[p.category,p.topic,p.points+' de puncte'].filter(Boolean).map(escapeHtml).join(' · ')
+const metadata=p=>[formatDate(p.date),p.category,p.topic,p.difficulty].filter(Boolean).map(escapeHtml).join(' · ')
 function showPuzzles(){
- const categories=[...new Set(puzzles.map(p=>p.category))]
- const cards=puzzles.map((p,i)=>{
-  if(category && p.category!==category)return ''
-  return '<article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.summary)+'</p><button class="outline" data-open-puzzle="'+i+'">Citește mai mult</button></article>'
- }).join('')
- render('<h1>Puzzle</h1><div class="puzzle-filter"><label for="category">Categorie</label><select id="category"><option value="">Toate categoriile</option>'+categories.map(c=>'<option'+(c===category?' selected':'')+'>'+escapeHtml(c)+'</option>').join('')+'</select></div><button class="outline" data-board="total">Clasament general</button>'+cards)
+ const cards=puzzles.map((p,i)=>'<article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.summary)+'</p><button class="outline" data-open-puzzle="'+i+'">Citește mai mult</button></article>').join('')
+ render('<h1>Puzzle</h1><button class="feature-button" data-board="total">Clasament general</button>'+cards)
 }
 function openPuzzle(i){
  const p=puzzles[i]
  if(!p)return
  const attachments=p.attachments.filter(a=>a.url.startsWith('/')&&!a.url.startsWith('//')&&!a.url.includes('\\')).map(a=>'<li><a href="'+escapeHtml(a.url)+'">'+escapeHtml(a.label)+'</a></li>').join('')
- render('<button data-page="1">Înapoi la puzzle-uri</button><article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.prompt)+'</p><p>'+p.lines.map(escapeHtml).join('<br>')+'</p>'+(attachments?'<h3>Atașamente</h3><ul>'+attachments+'</ul>':'')+'<form class="answer-form" data-puzzle="'+i+'"><input name="answer" aria-label="Răspunsul tău" placeholder="Scrie răspunsul aici" required><button class="outline">Trimite răspunsul</button><p><output aria-live="polite"></output></p></form><button data-board="'+i+'">Clasamentul puzzle-ului</button></article>')
+ render(backButton(1)+'<article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.prompt)+'</p><p>'+p.lines.map(escapeHtml).join('<br>')+'</p>'+(attachments?'<h3>Atașamente</h3><ul>'+attachments+'</ul>':'')+'<form class="answer-form" data-puzzle="'+i+'"><input name="answer" aria-label="Răspunsul tău" placeholder="Scrie răspunsul aici" maxlength="500" required><button class="outline">Trimite răspunsul</button><p><output aria-live="polite"></output></p></form><button class="feature-button" data-board="'+i+'">Clasamentul puzzle-ului</button></article>')
  main.querySelector('h2').setAttribute('tabindex','-1')
  main.querySelector('h2').focus()
 }
-document.addEventListener('change',e=>{
- if(e.target.id==='category'){
-  category=e.target.value
-  showPuzzles()
-  document.querySelector('#category').focus()
- }
-})
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
@@ -148,10 +194,13 @@ document.addEventListener('click',e=>{
  if(b.dataset.openPuzzle!==undefined)openPuzzle(Number(b.dataset.openPuzzle))
  if(b.dataset.news!==undefined){
   const x=news[b.dataset.news]
-  render('<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.body+'</p></article><button data-page="0">Înapoi la noutăți</button>')
+  render(backButton(0)+'<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2>'+articleMeta(x)+'<p>'+x.body+'</p></article>')
  }
  if(b.dataset.board!==undefined)showLeaderboard(b.dataset.board)
  if(b.hasAttribute('data-inbox'))showInbox()
+ if(b.hasAttribute('data-support'))showSupport()
+ if(b.dataset.authMode)showAccount('',b.dataset.authMode)
+ if(b.dataset.theme==='snow' && typeof DeviceOrientationEvent!=='undefined' && typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(()=>{})
 })
 const accountSite='https://challenge-ltra.github.io/'
 const authParams=new URLSearchParams(location.hash.slice(1))
@@ -182,24 +231,32 @@ function showLeaderboard(board){
   pending=true
   refreshButton.disabled=true
   try{
-   const response=await fetch('https://oxnqctfvrmtxrmmuwswj.supabase.co/rest/v1/rpc/game_leaderboard',{
+   const response=await fetch('https://oxnqctfvrmtxrmmuwswj.supabase.co/rest/v1/rpc/'+(puzzle===null?'game_leaderboard':'challenge_puzzle_board'),{
     method:'POST',
     cache:'no-store',
     headers:{apikey:'sb_publishable_D7TE8rei41vHF4DNau2cxQ_i5GbYwRC','Content-Type':'application/json'},
     body:JSON.stringify({p_puzzle:puzzle}),
    })
-   if(!response.ok)throw Error()
-   const data=await response.json()
+   let data
+   if(response.status===404 && puzzle!==null){
+    const client=await getAuth()
+    const legacy=await client.rpc('game_leaderboard',{p_puzzle:puzzle})
+    if(legacy.error)throw legacy.error
+    data=legacy.data.filter(row=>row.solved>0)
+   }else{
+    if(!response.ok)throw Error()
+    data=await response.json()
+   }
    hasSnapshot=true
    status.textContent='Ultima actualizare: '+new Date().toLocaleTimeString('ro-RO')
    if(!data.length){result.textContent='Clasamentul nu are încă participanți.';return}
   const rows=data.map(row=>{
-   const mark=row.movement>0?'<span class="rank-up" aria-label="A urcat">↑</span>':row.movement<0?'<span class="rank-down" aria-label="A coborât">↓</span>':'<span aria-label="Fără schimbare">–</span>'
+   const mark=puzzle!==null?'':row.movement>0?'<span class="rank-up" aria-label="A urcat">↑</span>':row.movement<0?'<span class="rank-down" aria-label="A coborât">↓</span>':'<span aria-label="Fără schimbare">–</span>'
    const name=row.pseudonym===null?'<span class="masked-name" aria-label="Pseudonim ascuns">••••••</span>':escapeHtml(row.pseudonym)
-   return '<tr><td>'+mark+'</td><td>'+escapeHtml(row.position)+'</td><td>'+name+'</td><td>'+escapeHtml(row.points)+'</td></tr>'
+   return '<tr>'+(puzzle===null?'<td>'+mark+'</td>':'')+'<td>'+escapeHtml(row.position)+'</td><td>'+name+'</td><td>'+escapeHtml(puzzle===null?row.points:formatTime(row.solved_at))+'</td></tr>'
   }).join('')
   result.removeAttribute('role')
-  result.innerHTML='<table><thead><tr><th scope="col">Evoluție</th><th scope="col">Loc</th><th scope="col">Jucător</th><th scope="col">Puncte</th></tr></thead><tbody>'+rows+'</tbody></table><p class="puzzle-meta">Evoluția este calculată față de ultima rezolvare înregistrată. Sunt afișați cel mult 100 de jucători.</p>'
+  result.innerHTML='<table><thead><tr>'+(puzzle===null?'<th scope="col">Evoluție</th>':'')+'<th scope="col">Loc</th><th scope="col">Jucător</th><th scope="col">'+(puzzle===null?'Puncte':'Rezolvat la')+'</th></tr></thead><tbody>'+rows+'</tbody></table><p class="puzzle-meta">'+(puzzle===null?'Evoluția este calculată față de ultima rezolvare înregistrată.':'Rezolvările sunt afișate în ordinea înregistrării când ora este disponibilă.')+' Sunt afișați cel mult 100 de jucători.</p>'
   }catch{
    status.textContent='Actualizarea a eșuat. Încearcă din nou.'
    if(!hasSnapshot)result.textContent='Clasamentul este momentan indisponibil.'
@@ -215,24 +272,58 @@ function showLeaderboard(board){
   if(!document.hidden)refresh()
  },5000)
 }
+const footerInbox=document.querySelector('#footer-inbox')
+async function updateUnread(){
+ try{
+  const client=await getAuth()
+  const {data:{session}}=await client.auth.getSession()
+  footerInbox.hidden=!session
+  if(!session)return
+  const {count,error}=await client.from('game_inbox').select('id',{count:'exact',head:true}).is('read_at',null)
+  for(const dot of document.querySelectorAll('[data-inbox] .inbox-dot'))dot.hidden=!!error||!count
+ }catch{}
+}
 async function showInbox(){
- render('<h1>Mesaje primite</h1><button data-page="3">Înapoi la cont</button><div role="status" data-inbox-result>Se încarcă…</div>')
+ render('<h1>Mesaje primite</h1>'+backButton(3)+'<div role="status" data-inbox-result>Se încarcă…</div>')
  const result=main.querySelector('[data-inbox-result]')
  try{
   const client=await getAuth()
   const {data:{session}}=await client.auth.getSession()
   if(!session){result.textContent='Autentifică-te pentru a vedea mesajele.';return}
-  const {data,error}=await client.from('game_inbox').select('id,subject,body,sent_at').eq('recipient_id',session.user.id).order('sent_at',{ascending:false}).limit(100)
-  if(error)throw error
-  if(!data.length){result.textContent='Nu ai mesaje.';return}
+  let response=await client.from('game_inbox').select('id,subject,body,sent_at,read_at').order('sent_at',{ascending:false}).limit(100)
+  if(response.error?.code==='42703')response=await client.from('game_inbox').select('id,subject,body,sent_at').order('sent_at',{ascending:false}).limit(100)
+  if(response.error)throw response.error
+  const messages=response.data
+  if(!messages.length){result.textContent='Nu ai mesaje.';return}
   result.removeAttribute('role')
-  result.innerHTML=data.map(message=>'<article><h2>'+escapeHtml(message.subject)+'</h2><p>'+escapeHtml(new Date(message.sent_at).toLocaleString('ro-RO'))+'</p><p class="inbox-body">'+escapeHtml(message.body)+'</p></article>').join('')
+  result.innerHTML=messages.map(message=>'<article><details data-message="'+message.id+'"><summary>'+
+   (message.read_at===null?'<span class="inbox-dot" aria-label="Mesaj nou"></span>':'')+escapeHtml(message.subject)+' · '+escapeHtml(formatTime(message.sent_at))+
+   '</summary><p class="inbox-body">'+escapeHtml(message.body)+'</p></details></article>').join('')
+  for(const detail of result.querySelectorAll('[data-message]'))detail.addEventListener('toggle',async()=>{
+   const dot=detail.querySelector('.inbox-dot')
+   if(!detail.open||!dot)return
+   const {error}=await client.from('game_inbox').update({read_at:new Date().toISOString()}).eq('id',detail.dataset.message).is('read_at',null)
+   if(!error){dot.remove();updateUnread()}
+  })
  }catch{result.textContent='Mesajele sunt momentan indisponibile.'}
+}
+function showSupport(){
+ render('<h1>Scrie organizatorului</h1>'+backButton(2)+
+ '<p>Autentifică-te înainte să trimiți un mesaj. Organizatorul primește mesajul împreună cu pseudonimul, e-mailul, IP-ul și ora trimiterii.</p>'+
+ accountForm('support','<label>Categorie <select name="category" required><option value="">Alege categoria</option><option value="technical">Asistență tehnică</option><option value="account">Acțiuni privind contul</option><option value="puzzle">Ajutor pentru puzzle</option><option value="spam">Raportare spam</option></select></label><label>Mesaj<textarea name="message" maxlength="2000" required></textarea></label>','Trimite mesajul'))
+}
+async function observeSession(){
+ try{
+  const client=await getAuth()
+  const {data:{session}}=await client.auth.getSession()
+  updateUnread()
+  if(session)await api('session',{accountToken:session.access_token})
+ }catch{}
 }
 function accountForm(action,fields,label){
  return '<form class="answer-form" data-auth-action="'+action+'">'+fields+'<button class="outline">'+label+'</button><p><output aria-live="polite"></output></p></form>'
 }
-async function showAccount(message=''){
+async function showAccount(message='',mode='login'){
  const request=++accountRequest
  render('<h1>Cont</h1><p role="status">Se încarcă…</p>')
  const panel=main.firstElementChild
@@ -251,21 +342,36 @@ async function showAccount(message=''){
    show('<h2>Alege o parolă nouă</h2>'+accountForm('update',password('new-password',12),'Salvează parola'))
   }else if(data.session){
    const user=data.session.user
-   show(feedback+'<p>Conectat ca <strong>'+escapeHtml(user.user_metadata?.username||user.email)+'</strong>.</p><button class="outline" data-inbox>Mesaje primite</button> <button data-board="total">Clasament general</button>'+accountForm('logout','','Deconectează-te'))
+   const email=user.email||''
+   const at=email.lastIndexOf('@')
+   const local=at>0?email.slice(0,at):''
+   const masked=at>0?(local.length>3?local.slice(0,2)+'•••'+local.slice(-1):'•••')+email.slice(at):'—'
+   const {data:account,error:accountError}=await client.rpc('challenge_account')
+   const solves=account?.solves||[]
+   show(feedback+'<dl class="profile-list"><dt>Nume de utilizator</dt><dd>'+escapeHtml(user.user_metadata?.username||'—')+'</dd><dt>E-mail</dt><dd>'+escapeHtml(masked)+'</dd><dt>Ultima autentificare</dt><dd>'+escapeHtml(formatTime(user.last_sign_in_at))+'</dd></dl>'+
+    (account?.blocked?'<p role="alert">Cont restricționat. Contactează organizatorul pentru verificare.</p>':'')+
+    '<h2>Puzzle-uri rezolvate</h2>'+(accountError?'<p>Istoricul este momentan indisponibil.</p>':solves.length?'<ul>'+solves.map(s=>'<li>'+escapeHtml(puzzles[s.puzzle_id]?.title||'Puzzle')+' · '+escapeHtml(formatTime(s.solved_at))+'</li>').join('')+'</ul>':'<p>Niciun puzzle rezolvat.</p>')+
+    '<button class="outline" data-inbox>✉ Mesaje primite<span class="inbox-dot" hidden></span></button> <button data-board="total">Clasament general</button>'+accountForm('logout','','Deconectează-te'))
+   updateUnread()
+
   }else{
    recovering=false
    sessionStorage.removeItem('recovering-account')
-   show(feedback+(authParams.has('error')?'<p>Linkul de autentificare a expirat sau este invalid. Solicită un link nou.</p>':'')+
-    '<h2>Autentificare</h2>'+accountForm('login',email+password('current-password',1),'Autentifică-te')+
-    '<details><summary>Creează un cont</summary><p>Folosește un pseudonim și o parolă unică de cel puțin 12 caractere. E-mailul și pseudonimul sunt păstrate de Supabase pentru contul tău.</p>'+
-    accountForm('signup','<label>Nume de utilizator<input name="username" autocomplete="nickname" minlength="3" maxlength="30" required></label>'+email+password('new-password',12),'Creează cont')+'</details>'+
-    '<details><summary>Ai uitat parola?</summary>'+accountForm('reset',email,'Trimite linkul de resetare')+'</details>')
+   const back='<button class="back" data-auth-mode="login">← Înapoi la autentificare</button>'
+   const signup=accountForm('signup','<label>Nume de utilizator<input name="username" autocomplete="nickname" minlength="3" maxlength="30" required></label>'+email+password('new-password',12),'Creează cont')
+   const signupNotice='<p>Folosește un pseudonim și o parolă unică de cel puțin 12 caractere. Evită datele personale.</p>'
+   if(mode==='signup')show(back+'<h2>Creează un cont</h2>'+signupNotice+signup)
+   else if(mode==='reset')show(back+'<h2>Resetează parola</h2>'+accountForm('reset',email,'Trimite linkul de resetare'))
+   else show(feedback+(authParams.has('error')?'<p>Linkul a expirat sau este invalid.</p>':'')+
+     '<h2>Autentificare</h2>'+accountForm('login',email+password('current-password',1),'Autentifică-te')+
+     '<button data-auth-mode="signup">Creează un cont</button><button data-auth-mode="reset">Ai uitat parola?</button>')
+
   }
  }catch{show('<p>Serviciul de autentificare nu este disponibil momentan.</p><button data-page="3">Încearcă din nou</button>')}
 }
 async function submitAccount(form){
  const output=form.querySelector('output'),button=form.querySelector('button')
- const {email,password,username}=Object.fromEntries(new FormData(form))
+ const {email,password,username,category,message}=Object.fromEntries(new FormData(form))
  const action=form.dataset.authAction
  const refresh=message=>{if(form.isConnected)showAccount(message)}
  button.disabled=true
@@ -273,6 +379,15 @@ async function submitAccount(form){
  try{
   const {auth}=await getAuth()
   let response
+  if(action==='support'){
+   const {data:{session}}=await auth.getSession()
+   if(!session){output.textContent='Autentifică-te din pagina Cont.';return}
+   const result=await api('support',{category,message,accountToken:session.access_token})
+   const messages={ok:'Mesaj trimis.',support_disabled:'Organizatorul nu a activat încă această adresă de suport.',cooldown:'Așteaptă un minut înainte de a trimite din nou.',invalid:'Verifică mesajul și categoria.'}
+   output.textContent=messages[result.status]||'Mesajul nu a putut fi trimis.'
+   if(result.ok)form.reset()
+   return
+  }
   if(action==='signup'){
    const nickname=username.trim()
    if(nickname.length<3){output.textContent='Introdu un pseudonim de cel puțin trei caractere.';return}
@@ -290,7 +405,8 @@ async function submitAccount(form){
   form.reset()
   if(action==='signup')output.textContent='Dacă înscrierea este disponibilă pentru această adresă, vei primi un link de confirmare.'
   if(action==='reset')output.textContent='Dacă adresa este asociată unui cont, vei primi un link de resetare.'
-  if(action==='login'||action==='logout')refresh('')
+  if(action==='login')api('login',{accountToken:response.data.session?.access_token}).catch(()=>{})
+  if(action==='login'||action==='logout'){refresh('');updateUnread()}
   if(action==='update'){
    recovering=false
    sessionStorage.removeItem('recovering-account')
@@ -300,6 +416,8 @@ async function submitAccount(form){
  finally{button.disabled=false}
 }
 if(accountReturn)getAuth().catch(()=>{})
+setInterval(()=>{if(!header.hidden&&!document.hidden)observeSession()},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!header.hidden)observeSession()})
 let entered=false
 document.addEventListener('submit',async e=>{
  e.preventDefault()
@@ -312,16 +430,21 @@ document.addEventListener('submit',async e=>{
    if(!result.ok){output.textContent='Parolă incorectă.';return}
    entered=true
    render('<p role="status">Bun venit</p>')
-   setTimeout(()=>openPage(accountReturn?3:0),650)
+   setTimeout(()=>{openPage(accountReturn?3:0);observeSession()},650)
   }else{
    const client=await getAuth().catch(()=>null)
    const session=client?(await client.auth.getSession()).data.session:null
    const result=await api('answer',{answer,puzzle:Number(form.dataset.puzzle),accountToken:session?.access_token})
+   if(result.status==='cooldown'){output.textContent='Mai poți încerca peste '+Math.ceil(result.seconds/60)+' min.';return}
+   if(result.status==='login'){output.textContent='Autentifică-te din pagina Cont înainte de a trimite un răspuns.';return}
+   if(result.status==='blocked'){output.textContent='Cont restricționat. Contactează organizatorul.';return}
+   if(result.status==='invalid'){output.textContent='Răspunsul nu este valid.';return}
+   if(result.status==='saved'){output.textContent='Răspuns corect. Rezolvarea este în clasament.';return}
    const progress={saved:' Rezolvarea este în clasament.',guest:' Autentifică-te pentru a salva punctele.',login:' Autentifică-te din nou pentru a salva punctele.',unavailable:' Punctele nu au putut fi salvate. Mai încearcă.'}
    output.textContent=result.ok?'Răspuns corect.'+(progress[result.progress||(session?'unavailable':'guest')]||''):'Mai încearcă.'
   }
  }catch{output.textContent='Conexiunea a eșuat. Încearcă din nou.'}
 })
-api('resume').then(r=>{if(r.ok&&!entered)openPage(accountReturn?3:0)}).catch(()=>{})
+api('resume').then(r=>{if(r.ok&&!entered){openPage(accountReturn?3:0);observeSession()}}).catch(()=>{})
 </script>
 </html>
