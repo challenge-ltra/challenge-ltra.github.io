@@ -70,6 +70,11 @@ textarea{display:block;width:100%;min-height:8rem;background:var(--fond);color:v
  #flakes span:nth-child(3n){font-size:2.75rem}
  #flakes span:nth-child(3n + 1){font-size:1.7rem}
 }
+.puzzle-title{padding:.1em 0;text-align:left;font:inherit;letter-spacing:inherit;border:0;border-radius:0;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px;text-decoration-color:transparent;transition:text-decoration-color .2s}
+.puzzle-title:hover,.puzzle-title:focus-visible{background:transparent;color:inherit;transform:none;text-decoration-color:currentColor}
+.puzzle-title-label{position:relative;display:inline-block}
+.puzzle-title-label.is-decoding .puzzle-title-text{visibility:hidden}
+.puzzle-title-effect{position:absolute;inset:0;white-space:normal;pointer-events:none}
 </style>
 <header hidden><nav aria-label="Navigare"></nav></header>
 <main class="gate" id="main">
@@ -181,8 +186,40 @@ function openPage(n){
 const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const metadata=p=>[formatDate(p.date),p.category,p.topic,p.difficulty].filter(Boolean).map(escapeHtml).join(' · ')
 function showPuzzles(){
- const cards=puzzles.map((p,i)=>'<article><h2>'+escapeHtml(p.title)+'</h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.summary)+'</p><button class="outline" data-open-puzzle="'+i+'">Citește mai mult</button></article>').join('')
+ const cards=puzzles.map((p,i)=>'<article data-puzzle-card><h2><button class="puzzle-title" data-open-puzzle="'+i+'" aria-label="'+escapeHtml(p.title)+'"><span class="puzzle-title-label"><span class="puzzle-title-text">'+escapeHtml(p.title)+'</span><span class="puzzle-title-effect" aria-hidden="true"></span></span></button></h2><p class="puzzle-meta">'+metadata(p)+'</p><p>'+escapeHtml(p.summary)+'</p></article>').join('')
  render('<h1>Puzzle</h1><button class="feature-button" data-board="total">Clasament general</button>'+cards)
+ for(const card of main.querySelectorAll('[data-puzzle-card]')){
+  const label=card.querySelector('.puzzle-title-label')
+  const effect=label.querySelector('.puzzle-title-effect')
+  const original=Array.from(label.querySelector('.puzzle-title-text').textContent)
+  const glyphs='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  let frame
+  function decode(){
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+   cancelAnimationFrame(frame)
+   const start=performance.now()
+   let previous=-1
+   function tick(now){
+    if(!label.isConnected)return
+    const progress=Math.min(1,(now-start)/520)
+    if(progress===1){
+     label.classList.remove('is-decoding')
+     effect.textContent=''
+     return
+    }
+    const step=Math.floor((now-start)/48)
+    if(step!==previous){
+     previous=step
+     effect.textContent=original.map((letter,i)=>i<progress*original.length||!/[\\p{L}\\p{N}]/u.test(letter)?letter:glyphs[Math.floor(Math.random()*glyphs.length)]).join('')
+    }
+    frame=requestAnimationFrame(tick)
+   }
+   label.classList.add('is-decoding')
+   tick(start)
+  }
+  card.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')decode()})
+  card.querySelector('button').addEventListener('focus',decode)
+ }
 }
 function openPuzzle(i){
  const p=puzzles[i]
