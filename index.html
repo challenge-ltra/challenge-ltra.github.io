@@ -30,6 +30,10 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 .puzzle-meta{font-size:.9rem}
 .answer-form{max-width:24rem;margin:2.5rem auto;text-align:center}
 .answer-form input{display:block;width:100%;text-align:center;padding:.85rem;margin-bottom:.75rem}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:.55rem;border-bottom:1px solid var(--linie)}
+.rank-up{color:#168044}.rank-down{color:#bd3333}
+.masked-name{letter-spacing:.12em;filter:blur(2px)}.inbox-body{white-space:pre-wrap}
 </style>
 <header hidden><nav aria-label="Navigare"></nav></header>
 <main class="gate" id="main">
@@ -38,7 +42,7 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 <footer><button id="terms">Termeni și condiții de confidențialitate</button><div aria-label="Temă"><button data-theme="light" aria-label="Temă luminoasă" title="Temă luminoasă">☀</button><button data-theme="snow" aria-label="Temă de Crăciun" title="Temă de Crăciun">❄</button><button data-theme="dark" aria-label="Temă întunecată" title="Temă întunecată">☾</button></div><span class="copyright">© <span id="year"></span> Jocul de puzzle</span></footer>
 <div id="flakes" hidden aria-hidden="true"></div>
 <dialog id="privacy"><section><h1>Termeni și condiții de confidențialitate</h1>
-<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile sunt disponibile pentru testare. Clasamentele sunt indisponibile.</p>
+<p><strong>Versiune de test.</strong> Jocul propune puzzle-uri de logică. Parola de intrare este un indiciu al jocului. Conturile sunt disponibile pentru testare. Clasamentele afișează pseudonimele jucătorilor care au rezolvat puzzle-uri.</p>
 <h2>Organizatorul și operatorul de date</h2>
 <p>[De completat înainte de lansare: nume sau denumire, adresă și contact pentru solicitări privind datele personale.]</p>
 <h2>Datele acestei vizite</h2>
@@ -49,7 +53,7 @@ select{font:inherit;color:inherit;background:var(--fond);border:1px solid var(--
 <p>Browserul păstrează local tema aleasă și confirmarea că ai citit această informare. După introducerea parolei, o sesiune valabilă până la 24 de ore menține accesul. Pe GitHub Pages, cheia sesiunii este păstrată în fila browserului. Poți șterge aceste informații din setările browserului. Butonul „Am înțeles” confirmă lectura.</p>
 <h2>Răspunsuri și conturi</h2>
 <p>Dacă îți creezi un cont, Supabase procesează adresa de e-mail, parola și numele de utilizator pentru autentificare și recuperarea accesului. Parola este stocată sub formă de hash. Browserul păstrează sesiunea contului până la deconectare sau expirare.</p>
-<p>Răspunsurile trimise sunt verificate pe server. Aplicația de test nu le înregistrează într-o bază de date. Înainte de activarea conturilor, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
+<p>Serverul verifică răspunsurile. Pentru conturile autentificate păstrăm puzzle-urile rezolvate, punctele și data rezolvării. Textul încercărilor nu este păstrat. Mesajele organizatorului sunt vizibile destinatarului autentificat. Înainte de lansarea publică, informarea va preciza câmpurile necesare și opționale, vizibilitatea numelui în clasament, scopurile și temeiurile, destinatarii și transferurile, precum și termenele de păstrare și procedura de ștergere.</p>
 <h2>Drepturile tale</h2>
 <p>În condițiile legii aplicabile poți cere acces la date, rectificarea, ștergerea, restricționarea prelucrării sau portabilitatea. Poți formula opoziție și poți retrage oricând consimțământul pentru prelucrările bazate pe acesta. Poți depune o plângere la autoritatea competentă, inclusiv la <a href="https://datepersonale.md/">Centrul Național pentru Protecția Datelor cu Caracter Personal</a> din Republica Moldova sau la autoritatea relevantă din UE.</p>
 <button class="outline" id="accept">Am înțeles</button></section></dialog>
@@ -146,7 +150,8 @@ document.addEventListener('click',e=>{
   const x=news[b.dataset.news]
   render('<article><img src="'+backend+'/noutati.jpg" alt="Cer cu nori" width="1000" height="260"><h2>'+x.title+'</h2><p>'+x.body+'</p></article><button data-page="0">Înapoi la noutăți</button>')
  }
- if(b.dataset.board!==undefined)render('<h1>Clasament</h1><p>Clasamentul va fi disponibil după deschiderea conturilor.</p><button '+(b.dataset.board==='total'?'data-page="1"':'data-open-puzzle="'+b.dataset.board+'"')+'>Înapoi</button>')
+ if(b.dataset.board!==undefined)showLeaderboard(b.dataset.board)
+ if(b.hasAttribute('data-inbox'))showInbox()
 })
 const accountSite='https://challenge-ltra.github.io/'
 const authParams=new URLSearchParams(location.hash.slice(1))
@@ -161,6 +166,40 @@ function getAuth(){
    .catch(error=>{authClient=undefined;throw error})
  }
  return authClient
+}
+async function showLeaderboard(board){
+ const puzzle=board==='total'?null:Number(board)
+ const title=puzzle===null?'Clasament general':'Clasament · '+puzzles[puzzle].title
+ const back=puzzle===null?'data-page="1"':'data-open-puzzle="'+puzzle+'"'
+ render('<h1>'+escapeHtml(title)+'</h1><button '+back+'>Înapoi</button><button data-board="'+board+'">Actualizează</button><div role="status" data-board-result>Se încarcă…</div>')
+ const result=main.querySelector('[data-board-result]')
+ try{
+  const client=await getAuth()
+  const {data,error}=await client.rpc('game_leaderboard',{p_puzzle:puzzle})
+  if(error)throw error
+  if(!data.length){result.textContent='Clasamentul nu are încă participanți.';return}
+  const rows=data.map(row=>{
+   const mark=row.movement>0?'<span class="rank-up" aria-label="A urcat">↑</span>':row.movement<0?'<span class="rank-down" aria-label="A coborât">↓</span>':'<span aria-label="Fără schimbare">–</span>'
+   const name=row.pseudonym===null?'<span class="masked-name" aria-label="Pseudonim ascuns">••••••</span>':escapeHtml(row.pseudonym)
+   return '<tr><td>'+mark+'</td><td>'+escapeHtml(row.position)+'</td><td>'+name+(row.is_me?' (tu)':'')+'</td><td>'+escapeHtml(row.points)+'</td></tr>'
+  }).join('')
+  result.removeAttribute('role')
+  result.innerHTML='<table><thead><tr><th scope="col">Evoluție</th><th scope="col">Loc</th><th scope="col">Jucător</th><th scope="col">Puncte</th></tr></thead><tbody>'+rows+'</tbody></table><p class="puzzle-meta">Evoluția este calculată față de ultima rezolvare înregistrată. Sunt afișați cel mult 100 de jucători.</p>'
+ }catch{result.textContent='Clasamentul este momentan indisponibil.'}
+}
+async function showInbox(){
+ render('<h1>Mesaje primite</h1><button data-page="3">Înapoi la cont</button><div role="status" data-inbox-result>Se încarcă…</div>')
+ const result=main.querySelector('[data-inbox-result]')
+ try{
+  const client=await getAuth()
+  const {data:{session}}=await client.auth.getSession()
+  if(!session){result.textContent='Autentifică-te pentru a vedea mesajele.';return}
+  const {data,error}=await client.from('game_inbox').select('id,subject,body,sent_at').eq('recipient_id',session.user.id).order('sent_at',{ascending:false}).limit(100)
+  if(error)throw error
+  if(!data.length){result.textContent='Nu ai mesaje.';return}
+  result.removeAttribute('role')
+  result.innerHTML=data.map(message=>'<article><h2>'+escapeHtml(message.subject)+'</h2><p>'+escapeHtml(new Date(message.sent_at).toLocaleString('ro-RO'))+'</p><p class="inbox-body">'+escapeHtml(message.body)+'</p></article>').join('')
+ }catch{result.textContent='Mesajele sunt momentan indisponibile.'}
 }
 function accountForm(action,fields,label){
  return '<form class="answer-form" data-auth-action="'+action+'">'+fields+'<button class="outline">'+label+'</button><p><output aria-live="polite"></output></p></form>'
@@ -184,7 +223,7 @@ async function showAccount(message=''){
    show('<h2>Alege o parolă nouă</h2>'+accountForm('update',password('new-password',12),'Salvează parola'))
   }else if(data.session){
    const user=data.session.user
-   show(feedback+'<p>Conectat ca <strong>'+escapeHtml(user.user_metadata?.username||user.email)+'</strong>.</p>'+accountForm('logout','','Deconectează-te'))
+   show(feedback+'<p>Conectat ca <strong>'+escapeHtml(user.user_metadata?.username||user.email)+'</strong>.</p><button class="outline" data-inbox>Mesaje primite</button> <button data-board="total">Clasament general</button>'+accountForm('logout','','Deconectează-te'))
   }else{
    recovering=false
    sessionStorage.removeItem('recovering-account')
@@ -247,8 +286,11 @@ document.addEventListener('submit',async e=>{
    render('<p role="status">Bun venit</p>')
    setTimeout(()=>openPage(accountReturn?3:0),650)
   }else{
-   const result=await api('answer',{answer,puzzle:Number(form.dataset.puzzle)})
-   output.textContent=result.ok?'Răspuns corect.':'Mai încearcă.'
+   const client=await getAuth().catch(()=>null)
+   const session=client?(await client.auth.getSession()).data.session:null
+   const result=await api('answer',{answer,puzzle:Number(form.dataset.puzzle),accountToken:session?.access_token})
+   const progress={saved:' Rezolvarea este în clasament.',guest:' Autentifică-te pentru a salva punctele.',login:' Autentifică-te din nou pentru a salva punctele.',unavailable:' Punctele nu au putut fi salvate. Mai încearcă.'}
+   output.textContent=result.ok?'Răspuns corect.'+(progress[result.progress||(session?'unavailable':'guest')]||''):'Mai încearcă.'
   }
  }catch{output.textContent='Conexiunea a eșuat. Încearcă din nou.'}
 })
